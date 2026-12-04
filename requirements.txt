@@ -1,0 +1,6 @@
+discord.py>=2.4
+httpx>=0.27
+pillow>=10.4
+pyzbar>=0.1.9
+pytesseract>=0.3.13
+python-dotenv>=1.0
