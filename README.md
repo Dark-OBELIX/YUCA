@@ -7,6 +7,24 @@ Bot Discord qui alimente une base locale de produits (SQLite) et calcule un scor
 - **Salon d'ajout** : photo du code-barres + photo du tableau nutritionnel. Le bot lit le code-barres, extrait les valeurs par OCR, demande confirmation (✅ / ❌), puis enregistre.
 - **Salon de scan** : photo du code-barres. Le bot renvoie le score calculé à partir de la base.
 
+## Installation (Docker, serveur du homelab)
+
+Le bot tourne sur `serveurhome` (Debian 13) dans la stack `/opt/stacks/yuca`, visible et pilotable
+dans Dockge. L'image contient Python 3.13, Tesseract (français) et ZBar : rien à installer sur l'hôte.
+
+```bash
+git clone https://github.com/Dark-OBELIX/YUCA.git /opt/stacks/yuca && cd /opt/stacks/yuca
+cp .env.example .env && chmod 600 .env && nano .env     # jeton et identifiants des salons
+mkdir -p data && chown 1000:1000 data                   # base SQLite (data/products.db)
+docker compose up -d --build
+docker compose logs -f                                  # « Logged in as … » = connecté
+```
+
+- **Mettre à jour** : `git pull && docker compose up -d --build`.
+- **Données** : la base est dans `data/products.db`, hors de l'image : elle survit aux mises à jour
+  et doit être incluse dans les sauvegardes du serveur.
+- **Secrets** : `.env` n'est jamais versionné (`.gitignore`) ni copié dans l'image (`.dockerignore`).
+
 ## Installation (Windows)
 
 1. Python 3.13 installé, puis :

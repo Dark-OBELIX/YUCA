@@ -1,0 +1,26 @@
+# Bot Discord Yuca Maison
+#
+#   cp .env.example .env && chmod 600 .env    # puis remplir
+#   mkdir -p data && chown 1000:1000 data     # base SQLite, écrite par l'utilisateur du conteneur
+#   docker compose up -d --build
+
+name: yuca
+
+services:
+  yuca:
+    build: .
+    image: yuca:local
+    container_name: yuca
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/products.db   # prioritaire sur la valeur du .env
+      TZ: Europe/Paris
+    volumes:
+      - ./data:/data                     # products.db, à sauvegarder
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
