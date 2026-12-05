@@ -224,6 +224,20 @@ def make_handler(users: Users):
             return who
 
         def do_GET(self) -> None:
+            try:
+                self._get()
+            except Exception:                       # photo corrompue, réponse inattendue d'Open Food Facts…
+                log.exception("Erreur sur GET %s", urlparse(self.path).path)
+                self._json(500, {"erreur": "erreur interne, réessaie"})
+
+        def do_POST(self) -> None:
+            try:
+                self._post()
+            except Exception:
+                log.exception("Erreur sur POST %s", urlparse(self.path).path)
+                self._json(500, {"erreur": "erreur interne (photo illisible ?), réessaie"})
+
+        def _get(self) -> None:
             url = urlparse(self.path)
             if url.path == "/api/sante":
                 return self._json(200, {"ok": True})
@@ -238,7 +252,7 @@ def make_handler(users: Users):
                 return self._json(200, {"produits": list_products(q)})
             self._json(404, {"erreur": "introuvable"})
 
-        def do_POST(self) -> None:
+        def _post(self) -> None:
             path = urlparse(self.path).path
             who = self._auth()
             if not who:
