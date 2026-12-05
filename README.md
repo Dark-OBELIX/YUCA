@@ -17,13 +17,34 @@ git clone https://github.com/Dark-OBELIX/YUCA.git /opt/stacks/yuca && cd /opt/st
 cp .env.example .env && chmod 600 .env && nano .env     # jeton et identifiants des salons
 mkdir -p data && chown 1000:1000 data                   # base SQLite (data/products.db)
 docker compose up -d --build
-docker compose logs -f                                  # « Logged in as … » = connecté
+docker compose logs -f yuca                             # « Connecté en tant que … » = bot connecté
 ```
 
 - **Mettre à jour** : `git pull && docker compose up -d --build`.
 - **Données** : la base est dans `data/products.db`, hors de l'image : elle survit aux mises à jour
   et doit être incluse dans les sauvegardes du serveur.
 - **Secrets** : `.env` n'est jamais versionné (`.gitignore`) ni copié dans l'image (`.dockerignore`).
+
+## Page « Yuca » dans Home Assistant (API web)
+
+Le service `yuca-api` (même image et **même base** que le bot) expose une API utilisée par la page
+« Yuca » 🥕 de Home Assistant : scanner un produit (photo du code-barres → score), ajouter un produit
+(photo du code-barres + photo du tableau nutritionnel lu par OCR, puis vérification), parcourir la base.
+Code : [`api.py`](api.py), qui réutilise `barcode_reader`, `ocr`, `scoring`, `database` et `off_client`.
+
+| Route | Rôle |
+|---|---|
+| `POST /api/scan` (photo) | code-barres lu, produit (base, sinon Open Food Facts) et score |
+| `GET /api/produits/<code>` | produit et score |
+| `POST /api/code-barres` (photo) | code-barres lu (ajout) |
+| `POST /api/ocr` (photo) | valeurs nutritionnelles lues (ajout) |
+| `POST /api/produits` (JSON) | enregistre un produit (`remplacer: true` pour écraser) |
+| `GET /api/produits?q=` | produits de la base |
+
+- **Accès** : chaque requête porte la session Home Assistant (`Authorization: Bearer <jeton HA>`),
+  vérifiée auprès de HA (WebSocket) ; CORS limité à `YUCA_CORS_ORIGINS` (`.env`).
+- Port `8099` (réseau local) ; en HTTPS via `tailscale serve --bg --https=8448 http://127.0.0.1:8099`.
+- La page elle-même (carte `yuca-card.js`) est dans le repo du homelab.
 
 ## Installation (Windows)
 

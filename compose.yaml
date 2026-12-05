@@ -3,6 +3,10 @@
 #   cp .env.example .env && chmod 600 .env    # puis remplir
 #   mkdir -p data && chown 1000:1000 data     # base SQLite, écrite par l'utilisateur du conteneur
 #   docker compose up -d --build
+#
+# Deux services, même image et même base :
+#   yuca      le bot Discord
+#   yuca-api  l'API de la page « Yuca » de Home Assistant (scan, ajout de produits)
 
 name: yuca
 
@@ -19,6 +23,33 @@ services:
     volumes:
       - ./data:/data                     # products.db, à sauvegarder
     mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # API web pour la page « Yuca » de Home Assistant : accès réservé aux sessions HA.
+  # YUCA_CORS_ORIGINS (dans .env) : adresses de la page HA, séparées par des virgules.
+  yuca-api:
+    image: yuca:local
+    container_name: yuca-api
+    restart: unless-stopped
+    command: ["python", "api.py"]
+    env_file: .env
+    environment:
+      DATABASE_PATH: /data/products.db
+      HA_URL: http://host.docker.internal:8123
+      TZ: Europe/Paris
+    ports:
+      - "8099:8099"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/data
+    mem_limit: 512m
+    depends_on:
+      - yuca                               # même image, construite par le service du bot
     logging:
       driver: json-file
       options:
